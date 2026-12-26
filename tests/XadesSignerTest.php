@@ -13,9 +13,12 @@ class XadesSignerTest extends TestCase
     #[DataProvider('keys')]
     public function test_the_signature_and_both_digests_verify(array $options, bool $ec): void
     {
+        // Own config file: PHP on Windows often cannot find the system one, and no key is made without it.
+        $options += ['config' => __DIR__.'/openssl.cnf', 'digest_alg' => 'sha256'];
+
         $key = openssl_pkey_new($options);
-        $certificate = openssl_csr_sign(openssl_csr_new(['commonName' => 'Test'], $key), null, $key, 1);
-        openssl_pkey_export($key, $keyPem);
+        $certificate = openssl_csr_sign(openssl_csr_new(['commonName' => 'Test'], $key, $options), null, $key, 1, $options);
+        openssl_pkey_export($key, $keyPem, null, $options);
         openssl_x509_export($certificate, $certificatePem);
 
         $xml = '<Request xmlns="urn:test"><Challenge>abc</Challenge></Request>';
